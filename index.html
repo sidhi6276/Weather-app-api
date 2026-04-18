@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>Nimbus Weather</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="cool">
+
+  <canvas id="cv-r" class="fxc"></canvas>
+  <canvas id="cv-f" class="fxc"></canvas>
+  <canvas id="cv-s" class="fxc"></canvas>
+  <canvas id="cv-l" class="fxc"></canvas>
+  <canvas id="cv-w" class="fxc"></canvas>
+
+  <div class="layout">
+
+    <!-- LEFT: MAP -->
+    <div class="left-panel">
+      <div class="map-header">
+        <div class="logo">SkyCast<span class="logo-dot"></span></div>
+        <span class="map-live-tag">LIVE MAP</span>
+      </div>
+      <div class="map-tip">Click anywhere to get weather for that location</div>
+      <div id="map"></div>
+      <div class="map-coords" id="coords">Waiting for location...</div>
+    </div>
+
+    <!-- RIGHT: CONTENT -->
+    <div class="right-panel">
+
+      <div class="top-row">
+        <div class="unit-toggle">
+          <button class="ubtn active" onclick="setUnit('C')">&#176;C</button>
+          <button class="ubtn" onclick="setUnit('F')">&#176;F</button>
+        </div>
+        <div class="toolrow">
+          <button class="tbtn" id="btnFav" onclick="toggleFavPanel()">
+            <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            Saved
+          </button>
+          <button class="tbtn" id="btnTheme" onclick="toggleTheme()">
+            <svg id="thico" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <span id="thtxt">Dark</span>
+          </button>
+          <button class="tbtn" onclick="autoLocate()">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><line x1="12" y1="1" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="1" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="23" y2="12"/></svg>
+            Locate
+          </button>
+        </div>
+      </div>
+
+      <div class="swrap">
+        <input type="text" id="cityInput" placeholder="Search city — Delhi, London, Tokyo...">
+        <button class="sbtn" onclick="getWeather()">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </button>
+      </div>
+
+      <div id="abar">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <span id="atxt"></span>
+      </div>
+
+      <div id="loader"><div class="spin"></div><span>Fetching weather...</span></div>
+
+      <div class="mcard" id="mcard">
+        <div class="ctop">
+          <div>
+            <div class="lrow">
+              <span class="lname" id="lname"></span>
+              <button class="hrt" onclick="toggleFav()" id="hrtBtn">
+                <svg id="hrtF" viewBox="0 0 24 24" fill="var(--ac)" stroke="var(--ac)" stroke-width="2" style="display:none"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                <svg id="hrtE" viewBox="0 0 24 24" fill="none" stroke="var(--mu)" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+              </button>
+            </div>
+            <div class="lcty" id="lcty"></div>
+          </div>
+          <div class="dblk">
+            <div class="dstr" id="dstr"></div>
+            <div class="tstr" id="tstr"></div>
+          </div>
+        </div>
+        <div class="thero">
+          <div class="wxbox" id="wxbox"></div>
+          <div>
+            <div class="tbig"><span id="tnum">--</span><span class="tunit" id="tunit">&#176;C</span></div>
+            <div class="feels">Feels like <span id="feels">--</span></div>
+          </div>
+        </div>
+        <div class="ctext" id="ctext"></div>
+        <div id="aqib" style="display:none"></div>
+        <div class="stats">
+          <div class="stat">
+            <div class="sico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2a5 5 0 0 1 5 5c0 5-5 11-5 11S7 12 7 7a5 5 0 0 1 5-5z"/><circle cx="12" cy="7" r="2"/></svg></div>
+            <div class="slbl">Humidity</div>
+            <div class="sval"><span id="humi">--</span>%</div>
+          </div>
+          <div class="stat">
+            <div class="sico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg></div>
+            <div class="slbl">Wind</div>
+            <div class="sval"><span id="wind">--</span></div>
+          </div>
+          <div class="stat">
+            <div class="sico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></div>
+            <div class="slbl">Visibility</div>
+            <div class="sval"><span id="visi">--</span> km</div>
+          </div>
+          <div class="stat">
+            <div class="sico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg></div>
+            <div class="slbl">UV Index</div>
+            <div class="sval"><span id="uvi">--</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="hsec" style="display:none">
+        <div class="stitle">Hourly Forecast</div>
+        <div class="hscroll"><div class="hinner" id="hinner"></div></div>
+      </div>
+
+      <div id="fsec" style="display:none">
+        <div class="stitle">3-Day Outlook</div>
+        <div class="fgrid" id="fgrid"></div>
+      </div>
+
+      <div id="fpanel">
+        <div class="stitle">Saved Cities</div>
+        <div class="flist" id="flist"></div>
+        <div id="fempty" style="font-size:12px;color:var(--mu);margin-top:10px;padding:5px 0;">No saved cities — search one and tap the heart.</div>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
